@@ -1,0 +1,4 @@
+file,arrangement,hole_diameter_mm,total_holes,pitch_to_diameter,row_spacing_to_diameter,total_hole_area_mm2,open_area_ratio_pct,min_ligament_mm,status
+inline_2rows_01.SLDPRT,inline,4,10,2.5,2.0,125.66,3.93,4.0,ok
+staggered_2rows_02.SLDPRT,staggered,4,10,2.5,2.0,125.66,3.93,5.43,ok
+staggered_3rows_03.SLDPRT,staggered,4,12,3.0,2.0,150.8,4.71,6.0,ok

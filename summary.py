@@ -1,7 +1,7 @@
 import csv
-import math
 import os
-from layout import hole_positions, check_fit, make_name
+from layout import (hole_positions, check_fit, make_name,
+                    opening_area, min_ligament)
 from parameters import configs
 
 
@@ -10,28 +10,24 @@ def summarize(i, cfg):
                                cfg["hole_spacing"], cfg["row_count"],
                                cfg["row_spacing"], cfg["arrangement"])
     d = cfg["hole_diameter"]
+    angle = cfg.get("hole_angle", 90)
     n = len(positions)
 
-    hole_area = math.pi * (d / 2) ** 2
-    total_hole_area = n * hole_area
+    total_area = n * opening_area(d, angle)
     plate_area = cfg["length"] * cfg["width"]
-
-    # Smallest wall between any two holes (edge to edge)
-    min_ligament = min(
-        math.dist(positions[a], positions[b]) - d
-        for a in range(n) for b in range(a + 1, n)
-    )
+    lig = min_ligament(positions, d, angle)
 
     return {
         "file": make_name(cfg, i),
         "arrangement": cfg["arrangement"],
+        "hole_angle_deg": angle,
         "hole_diameter_mm": d,
         "total_holes": n,
         "pitch_to_diameter": round(cfg["hole_spacing"] / d, 2),
         "row_spacing_to_diameter": round(cfg["row_spacing"] / d, 2),
-        "total_hole_area_mm2": round(total_hole_area, 2),
-        "open_area_ratio_pct": round(100 * total_hole_area / plate_area, 2),
-        "min_ligament_mm": round(min_ligament, 2),
+        "total_opening_area_mm2": round(total_area, 2),
+        "open_area_ratio_pct": round(100 * total_area / plate_area, 2),
+        "min_ligament_mm": round(lig, 2) if lig is not None else "",
         "status": "ok",
     }
 
@@ -39,9 +35,7 @@ def summarize(i, cfg):
 rows = []
 for i, cfg in enumerate(configs, start=1):
     try:
-        check_fit(cfg["length"], cfg["width"], cfg["hole_diameter"],
-                  cfg["hole_count"], cfg["hole_spacing"],
-                  cfg["row_count"], cfg["row_spacing"], cfg["arrangement"])
+        check_fit(cfg)
         rows.append(summarize(i, cfg))
     except ValueError as e:
         rows.append({"file": make_name(cfg, i), "status": f"invalid: {e}"})
@@ -49,9 +43,9 @@ for i, cfg in enumerate(configs, start=1):
 os.makedirs("generated_parts", exist_ok=True)
 path = os.path.join("generated_parts", "summary.csv")
 
-columns = ["file", "arrangement", "hole_diameter_mm", "total_holes",
-           "pitch_to_diameter", "row_spacing_to_diameter",
-           "total_hole_area_mm2", "open_area_ratio_pct",
+columns = ["file", "arrangement", "hole_angle_deg", "hole_diameter_mm",
+           "total_holes", "pitch_to_diameter", "row_spacing_to_diameter",
+           "total_opening_area_mm2", "open_area_ratio_pct",
            "min_ligament_mm", "status"]
 
 with open(path, "w", newline="") as f:

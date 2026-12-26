@@ -11,9 +11,7 @@ sw = win32com.client.Dispatch("SldWorks.Application")
 sw.Visible = True
 
 def create_block_with_holes(cfg, filename):
-    check_fit(cfg["length"], cfg["width"], cfg["hole_diameter"],
-              cfg["hole_count"], cfg["hole_spacing"],
-              cfg["row_count"], cfg["row_spacing"], cfg["arrangement"])
+    check_fit(cfg)
 
     length, width, height = cfg["length"], cfg["width"], cfg["height"]
 

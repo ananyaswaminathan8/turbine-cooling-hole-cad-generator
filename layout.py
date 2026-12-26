@@ -1,4 +1,6 @@
 import math
+
+
 def hole_positions(length, width, hole_count, hole_spacing,
                    row_count, row_spacing, arrangement):
     """Return a list of (x, y) hole centers in mm, centered on the block."""
@@ -15,27 +17,62 @@ def hole_positions(length, width, hole_count, hole_spacing,
                               first_y + r * row_spacing))
     return positions
 
-def check_fit(length, width, hole_diameter, hole_count, hole_spacing,
-              row_count, row_spacing, arrangement):
-    """Raise an error if the layout doesn't fit or holes would overlap."""
-    if arrangement not in ("inline", "staggered"):
+
+def opening_area(d, angle):
+    """Area of the elliptical opening where an inclined hole meets the surface."""
+    return math.pi * (d / 2) ** 2 / math.sin(math.radians(angle))
+
+
+def min_ligament(positions, d, angle):
+    """Smallest wall between two openings, measured along the line joining centers."""
+    sin_a = math.sin(math.radians(angle))
+    smallest = None
+    for a in range(len(positions)):
+        for b in range(a + 1, len(positions)):
+            p, q = positions[a], positions[b]
+            dist = math.dist(p, q)
+            scaled = math.hypot((p[0] - q[0]) * sin_a, p[1] - q[1])
+            gap = dist * (1 - d / scaled)
+            if smallest is None or gap < smallest:
+                smallest = gap
+    return smallest
+
+
+def check_fit(cfg):
+    """Raise ValueError if the layout overlaps or leaves the block."""
+    length, width, height = cfg["length"], cfg["width"], cfg["height"]
+    d = cfg["hole_diameter"]
+    angle = cfg.get("hole_angle", 90)
+
+    if cfg["arrangement"] not in ("inline", "staggered"):
         raise ValueError("arrangement must be 'inline' or 'staggered'")
-    if hole_spacing <= hole_diameter:
-        raise ValueError("hole_spacing must be larger than hole_diameter")
+    if not 10 <= angle <= 90:
+        raise ValueError("hole_angle must be between 10 and 90 degrees")
 
-    if row_count > 1:
-        if arrangement == "inline":
-            nearest = row_spacing
-        else:
-            nearest = math.hypot(hole_spacing / 2, row_spacing)
-        if nearest <= hole_diameter:
-            raise ValueError("Rows are too close: holes would overlap")
+    sin_a = math.sin(math.radians(angle))
+    cos_a = math.cos(math.radians(angle))
+    half_x = d / (2 * sin_a)            # half-length of the opening along x
+    half_y = d / 2
+    shift = height * cos_a / sin_a      # sideways drift through the block
 
-    positions = hole_positions(length, width, hole_count, hole_spacing,
-                               row_count, row_spacing, arrangement)
-    r = hole_diameter / 2
+    positions = hole_positions(length, width, cfg["hole_count"],
+                               cfg["hole_spacing"], cfg["row_count"],
+                               cfg["row_spacing"], cfg["arrangement"])
+
+    for a in range(len(positions)):
+        for b in range(a + 1, len(positions)):
+            dx = (positions[a][0] - positions[b][0]) * sin_a
+            dy = positions[a][1] - positions[b][1]
+            if math.hypot(dx, dy) <= d:
+                raise ValueError("Holes overlap")
+
     for x, y in positions:
-        if x - r <= 0 or x + r >= length or y - r <= 0 or y + r >= width:
-            raise ValueError("Layout does not fit inside the block")
+        if (x - half_x <= 0 or x + half_x + shift >= length
+                or y - half_y <= 0 or y + half_y >= width):
+            raise ValueError("Layout does not fit inside the block "
+                             "(check hole angle, length, and width)")
+
+
 def make_name(cfg, i):
-    return f"{cfg['arrangement']}_{cfg['row_count']}rows_{i:02d}.SLDPRT"
+    angle = cfg.get("hole_angle", 90)
+    return f"{cfg['arrangement']}_{cfg['row_count']}rows_{angle}deg_{i:02d}.SLDPRT"

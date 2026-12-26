@@ -1,8 +1,9 @@
 import os
 import matplotlib.pyplot as plt
-from matplotlib.patches import Circle, Rectangle
+from matplotlib.patches import Ellipse, Rectangle
 from layout import hole_positions, check_fit
 from parameters import configs
+import math
 
 os.makedirs("generated_parts", exist_ok=True)
 
@@ -14,8 +15,7 @@ for i, (ax, cfg) in enumerate(zip(axes, configs), start=1):
     length, width, d = cfg["length"], cfg["width"], cfg["hole_diameter"]
 
     try:
-        check_fit(length, width, d, cfg["hole_count"], cfg["hole_spacing"],
-                  cfg["row_count"], cfg["row_spacing"], cfg["arrangement"])
+        check_fit(cfg)
         positions = hole_positions(length, width, cfg["hole_count"],
                                    cfg["hole_spacing"], cfg["row_count"],
                                    cfg["row_spacing"], cfg["arrangement"])
@@ -26,9 +26,10 @@ for i, (ax, cfg) in enumerate(zip(axes, configs), start=1):
         title = f"Config {i}: INVALID ({e})"
 
     ax.add_patch(Rectangle((0, 0), length, width, fill=False, linewidth=2))
+    major = d / math.sin(math.radians(cfg.get("hole_angle", 90)))
     for x, y in positions:
-        ax.add_patch(Circle((x, y), d / 2, facecolor="tab:blue", edgecolor="black"))
-
+        ax.add_patch(Ellipse((x, y), major, d, facecolor="tab:blue", edgecolor="black"))
+    
     ax.set_xlim(-3, length + 3)
     ax.set_ylim(-3, width + 3)
     ax.set_aspect("equal")
@@ -40,4 +41,4 @@ plt.tight_layout()
 path = os.path.join("generated_parts", "layout_comparison.png")
 plt.savefig(path, dpi=150)
 print("Saved", path)
-plt.show()
+

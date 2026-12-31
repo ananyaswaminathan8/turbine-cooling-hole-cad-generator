@@ -2,6 +2,7 @@ import os
 import math
 import win32com.client
 import pythoncom
+from tilted_multi import cut_tilted_holes
 from parameters import configs
 from layout import hole_positions, check_fit, make_name
 
@@ -14,12 +15,14 @@ def create_block_with_holes(cfg, filename):
     check_fit(cfg)
 
     length, width, height = cfg["length"], cfg["width"], cfg["height"]
+    d = cfg["hole_diameter"]
+    angle = cfg.get("hole_angle", 90)
 
     template = sw.GetUserPreferenceStringValue(8)
     model = sw.NewDocument(template, 0, 0, 0)
     callout = win32com.client.VARIANT(pythoncom.VT_DISPATCH, None)
 
-    # --- Block (same as before) ---
+    # --- Block ---
     model.Extension.SelectByID2("Front Plane", "PLANE", 0, 0, 0, False, 0, callout, 0)
     model.SketchManager.InsertSketch(True)
     model.SketchManager.CreateCornerRectangle(0, 0, 0, length * MM, width * MM, 0)
@@ -33,31 +36,30 @@ def create_block_with_holes(cfg, filename):
         True, True, True, 0, 0, False
     )
 
-    # --- Holes ---
-    model.Extension.SelectByID2(
-        "", "FACE", (length / 2) * MM, (width / 2) * MM, height * MM,
-        False, 0, callout, 0
-    )
-    model.SketchManager.InsertSketch(True)
-
     positions = hole_positions(length, width, cfg["hole_count"], cfg["hole_spacing"],
                                cfg["row_count"], cfg["row_spacing"], cfg["arrangement"])
-    for x, y in positions:
-        model.SketchManager.CreateCircleByRadius(
-            x * MM, y * MM, 0, (cfg["hole_diameter"] / 2) * MM
+
+    # --- Holes ---
+    if angle == 90:
+        model.Extension.SelectByID2(
+            "", "FACE", (length / 2) * MM, (width / 2) * MM, height * MM,
+            False, 0, callout, 0
         )
+        model.SketchManager.InsertSketch(True)
+        for x, y in positions:
+            model.SketchManager.CreateCircleByRadius(x * MM, y * MM, 0, (d / 2) * MM)
+        model.SketchManager.InsertSketch(True)
 
-    model.SketchManager.InsertSketch(True)
-
-    # Cut through all
-    model.Extension.SelectByID2("Sketch2", "SKETCH", 0, 0, 0, False, 0, callout, 0)
-    model.FeatureManager.FeatureCut4(
-        True, False, False, 1, 0, 0.0, 0.0,
-        False, False, False, False, 0.0, 0.0,
-        False, False, False, False, False,
-        True, True, False, False, False,
-        0, 0.0, False, False
-    )
+        model.Extension.SelectByID2("Sketch2", "SKETCH", 0, 0, 0, False, 0, callout, 0)
+        model.FeatureManager.FeatureCut4(
+            True, False, False, 1, 0, 0.0, 0.0,
+            False, False, False, False, 0.0, 0.0,
+            False, False, False, False, False,
+            True, True, False, False, False,
+            0, 0.0, False, False
+        )
+    else:
+        cut_tilted_holes(sw, model, positions, width, height, d, angle)
 
     # --- Save and close ---
     folder = os.path.join(os.getcwd(), "generated_parts")
@@ -68,5 +70,19 @@ def create_block_with_holes(cfg, filename):
     sw.CloseDoc(model.GetPathName)  # keep whichever close line worked for you
     print("Saved:", path)
 
+
+ONLY = [None]   # config numbers to build; use None to build all
+
 for i, cfg in enumerate(configs, start=1):
-    create_block_with_holes(cfg, make_name(cfg, i))
+    if ONLY is not None and i not in ONLY:
+        continue
+    name = make_name(cfg, i)
+    print(f"--- Config {i}: {name}")
+    try:
+        create_block_with_holes(cfg, name)
+    except Exception as e:
+        print(f"FAILED config {i}: {type(e).__name__}: {e}")
+        try:
+            sw.CloseAllDocuments(True)
+        except Exception:
+            pass

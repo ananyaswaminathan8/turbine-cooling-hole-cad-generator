@@ -73,8 +73,8 @@ gets rebuilt.
 - [x] Parametric block generation through the SolidWorks API
 - [x] Inline and staggered hole arrays with validation
 - [x] Metrics table and layout plots
-- [ ] Angled (inclined) holes
-- [ ] Updated metrics for elliptical openings
+- [x] Angled (inclined) holes
+- [x] Updated metrics for elliptical openings
 - [ ] Curved, airfoil-like surface
 - [ ] Export geometry for CFD
 - [ ] CFD comparison with validation against published data
@@ -91,3 +91,4 @@ checks, and validation against published data.
   `win32com`, not methods.
 - Keeping layout logic separate from CAD code lets me test and plot designs
   without opening SolidWorks.
+- 

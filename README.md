@@ -84,6 +84,8 @@ gets rebuilt.
 The metrics are geometric only. They do not show which design cools better.
 That requires CFD or experiments with consistent boundary conditions, mesh
 checks, and validation against published data.
+The airfoil is a prismatic extrusion of one section, not a twisted, tapered blade.
+Airfoil holes are blind pockets in a solid blade, not connected to an internal passage.
 
 ## Lessons learned
 
@@ -91,4 +93,12 @@ checks, and validation against published data.
   `win32com`, not methods.
 - Keeping layout logic separate from CAD code lets me test and plot designs
   without opening SolidWorks.
-- 
+
+## Airfoil blade (in progress)
+
+A NACA 2412 section is generated from Python, extruded into a blade in
+SolidWorks, and cut with an inclined hole using a revolved cut.
+
+![Airfoil with inclined hole](docs/airfoil_isometric.png)
+![Hole axis leaning toward the trailing edge](docs/airfoil_hole_front.png)
+![Layout check](generated_parts/airfoil_check.png)

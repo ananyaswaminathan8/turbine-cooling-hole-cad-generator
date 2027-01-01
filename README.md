@@ -75,8 +75,8 @@ gets rebuilt.
 - [x] Metrics table and layout plots
 - [x] Angled (inclined) holes
 - [x] Updated metrics for elliptical openings
-- [ ] Curved, airfoil-like surface
-- [ ] Export geometry for CFD
+- [x] Curved, airfoil-like surface
+- [x] Export geometry for CFD
 - [ ] CFD comparison with validation against published data
 
 ## Limitations
@@ -86,6 +86,8 @@ That requires CFD or experiments with consistent boundary conditions, mesh
 checks, and validation against published data.
 The airfoil is a prismatic extrusion of one section, not a twisted, tapered blade.
 Airfoil holes are blind pockets in a solid blade, not connected to an internal passage.
+The wall check looks only at each hole's blind end and works in 2D. It ignores the flat end's corners and any spanwise effects, so treat it as a screening tool.
+All holes sit at mid-span in one row.
 
 ## Lessons learned
 

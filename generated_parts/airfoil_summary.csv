@@ -1,0 +1,5 @@
+file,status,holes,hole_angle_deg,hole_diameter_mm,opening_length_mm,opening_area_each_mm2,total_opening_area_mm2,open_area_ratio_pct,min_pitch_to_diameter,min_ligament_mm,min_wall_clearance_mm
+airfoil_2412_30deg_01.SLDPRT,ok,4,30,4.0,8.0,25.13,100.53,2.44,2.57,2.28,2.79
+airfoil_2412_40deg_02.SLDPRT,ok,4,40,4.0,6.22,19.55,78.2,1.9,2.57,4.06,3.06
+airfoil_2412_50deg_03.SLDPRT,ok,4,50,4.0,5.22,16.4,65.62,1.6,2.57,5.06,2.76
+airfoil_2412_20deg_04.SLDPRT,invalid: openings nearly touch (ligament -1.41 mm),4,20,4.0,11.7,36.74,146.97,3.57,2.57,-1.41,1.7
